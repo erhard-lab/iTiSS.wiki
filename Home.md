@@ -1,1 +1,1 @@
-Welcome to the iTiSS wiki!
+[iTiSS Quickstart Guide](https://github.com/erhard-lab/iTiSS/wiki/iTiSS-Quickstart-guide)
