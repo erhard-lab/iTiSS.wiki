@@ -20,8 +20,8 @@ JN555585	152222
 As mentioned earlier, dRNA-seq is a very "clean" data set, which is why we are going to use the `SPARSE_PEAK` module of iTiSS for detecting peaks. We do this for both replicates individually. We run iTiSS with the following commands:
 
 ```
-java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/dRNAseq/dRNA_repA.8hpi.bam -chromSizes HSV1.chrom.sizes -modType SPARSE_PEAK -prefix analysis/drnaseq/Peaks_RepA -rep X -autoparam -plotParams
-java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/dRNAseq/dRNA_repB.8hpi.bam -chromSizes HSV1.chrom.sizes -modType SPARSE_PEAK -prefix analysis/drnaseq/Peaks_RepB -rep X -autoparam -plotParams
+java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/dRNAseq/dRNA_repA.8hpi.bam -chromSizes HSV1.chrom.sizes -modType SPARSE_PEAK -prefix analysis/drnaseq/Peaks_RepA -rep X -autoparam
+java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/dRNAseq/dRNA_repB.8hpi.bam -chromSizes HSV1.chrom.sizes -modType SPARSE_PEAK -prefix analysis/drnaseq/Peaks_RepB -rep X -autoparam
 ```
 
 Let's break these commands down: 
@@ -38,17 +38,17 @@ With `-modType SPARSE_PEAK` we tell iTiSS to use the peak-detection algorithm tu
 
 `-rep X` Here we tell iTiSS which of the provided `bam`-files to use and combine. As we only provide a single `bam`-file (which is recommended), only a single `X` should be provided.
 
-`-autoparam -plotParams` tells iTiSS to calculate enrichment-thresholds based on the data itself to differentiate between true positives and false positives.
+`-autoparam` tells iTiSS to calculate enrichment-thresholds based on the data itself to differentiate between true positives and false positives.
 
 ### Output
-The final called peaks are located in the file `[prefix].sparsePeak.tsv`. It containins the strand location in the first column, the position in the second as well as the read count and enrichment values in the following columns. The plot `[prefix].sparsePeakThresholds.pdf` contains a visual representation of the enrichment values for each potential TiSS detected (dots) as well as the cut-off (red line) which needs to be reached for a potential TiSS to be called a true TiSS. The `R-script` file found at `[prefix].plotSparsePeakThresholdData.R` can be used to easily lower or raise the threshold if desired.
+The final called peaks are located in the file `[prefix].sparsePeak.tsv`. It containins the strand location in the first column, the position in the second as well as the read count and enrichment values in the following columns. The `R-script` file found at `[prefix].plotSparsePeakThresholdData.R` can be used to easily lower or raise the threshold if desired.
 
 ## Analysing noisy data (cRNA-seq)
 We use the `DENSE_PEAK`-module to predict TiSS in noisy data. The commands to execute iTiSS for the both replicates of the cRNA-seq data are therefore a follows:
 
 ```
-java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/cRNAseq/cRNA_repA.8hpi.bam -chromSizes HSV1.chrom.sizes -modType DENSE_PEAK -prefix analysis/crnaseq/Peaks_RepA -rep X -autoparam -plotParams
-java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/cRNAseq/cRNA_repB.8hpi.bam -chromSizes HSV1.chrom.sizes -modType DENSE_PEAK -prefix analysis/crnaseq/Peaks_RepB -rep X -autoparam -plotParams
+java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/cRNAseq/cRNA_repA.8hpi.bam -chromSizes HSV1.chrom.sizes -modType DENSE_PEAK -prefix analysis/crnaseq/Peaks_RepA -rep X -autoparam
+java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -bams data/cRNAseq/cRNA_repB.8hpi.bam -chromSizes HSV1.chrom.sizes -modType DENSE_PEAK -prefix analysis/crnaseq/Peaks_RepB -rep X -autoparam
 ```
 
 When looking into the output files `[prefix].densePeak.tsv`, one can see that only very few TiSS were called. This is a result of such data being very hard to handle and iTiSS's determination to no provide false positive peaks. But as mentioned earlier, we can use another module of iTiSS to use the asymmetry if read distribution around bona-fide TiSS to differentiate between true and false positives. Consequently, we can allow iTiSS to call potentially false positive peaks in cRNA-seq, which is why we rerun iTiSS with fixed thresholds. In this case a z-Score of at least 2.
@@ -58,14 +58,14 @@ java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -reads analysis/crnaseq/Peaks
 java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -reads analysis/crnaseq/Peaks_RepBBAM2CIT_convertedReads.cit -chromSizes HSV1.chrom.sizes -modType DENSE_PEAK -prefix analysis/crnaseq/Peaks_RepB_adjusted -rep X -zscore 2
 ```
 
-Recognise here, that we replaced the parameters `-autoparam -plotParams` with a fixed `-zscore 2`. Further, we skipped the `-bams` parameter and provided a `CIT`-file via the `-reads` parameter. `CIT` is iTiSS' internal file format used for mapped reads. Each time you run iTiSS on a `bam`-file, it also produces a `CIT`-version of it at `[prefix]BAM2CIT_convertedReads.cit`. In case like here, where we run iTiSS multiple times on the same data, it is recommended to use the `CIT`-files in the consecutive runs to improve performance.
+Recognise here, that we replaced the parameters `-autoparam` with a fixed `-zscore 2`. Further, we skipped the `-bams` parameter and provided a `CIT`-file via the `-reads` parameter. `CIT` is iTiSS' internal file format used for mapped reads. Each time you run iTiSS on a `bam`-file, it also produces a `CIT`-version of it at `[prefix]BAM2CIT_convertedReads.cit`. In case like here, where we run iTiSS multiple times on the same data, it is recommended to use the `CIT`-files in the consecutive runs to improve performance.
 
 ### Prediction of density changes
 
 For the prediction of read density changes, we use the `DENSITY`-module of iTiSS. The command is as follows:
 
 ```
-java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -reads analysis/crnaseq/Peaks_RepABAM2CIT_convertedReads.cit analysis/crnaseq/Peaks_RepBBAM2CIT_convertedReads.cit -chromSizes HSV1.chrom.sizes -modType DENSITY -prefix analysis/crnaseq/Density -rep XX -autoparam -plotParams
+java -cp iTiSS.jar -Xmx12g -Xms4g executables/TiSS -reads analysis/crnaseq/Peaks_RepABAM2CIT_convertedReads.cit analysis/crnaseq/Peaks_RepBBAM2CIT_convertedReads.cit -chromSizes HSV1.chrom.sizes -modType DENSITY -prefix analysis/crnaseq/Density -rep XX -autoparam
 ```
 
 Recognise, that we provided both replicates this time and added an additional `X` to the `-rep` parameter. Here, we simply did this to showcase iTiSS ability to combine multiple datasets. iTiSS simply pools all the reads from all provided datasets in this case. This should, however, only be considered if read-pooling of multiple datasets makes sense!
